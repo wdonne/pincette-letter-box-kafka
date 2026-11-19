@@ -6,7 +6,7 @@
 
   <groupId>net.pincette</groupId>
   <artifactId>pincette-letter-box-kafka</artifactId>
-  <version>1.1.14</version>
+  <version>1.1.15</version>
   <packaging>jar</packaging>
   <name>pincette-letter-box-kafka</name>
   <description>The Kafka publisher for the letter box pattern</description>
@@ -57,12 +57,12 @@
     <dependency>
       <groupId>net.pincette</groupId>
       <artifactId>pincette-jes-tel</artifactId>
-      <version>1.0.15</version>
+      <version>1.0.16</version>
     </dependency>
     <dependency>
       <groupId>net.pincette</groupId>
       <artifactId>pincette-netty-http</artifactId>
-      <version>3.2.29</version>
+      <version>3.2.30</version>
     </dependency>
     <dependency>
       <groupId>net.pincette</groupId>
