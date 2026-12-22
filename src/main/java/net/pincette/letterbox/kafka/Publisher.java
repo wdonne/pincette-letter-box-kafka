@@ -222,18 +222,14 @@ public class Publisher implements AutoCloseable {
     return (request, requestBody, response) ->
         Optional.of(request.method())
             .filter(m -> m.equals(POST))
-            .map(
-                doms ->
-                    readMessage(request, requestBody, publisher, counter)
-                        .thenComposeAsync(
-                            t ->
-                                t == null
-                                    ? response(response, ACCEPTED)
-                                    : completedFuture(reportException(response, t))))
-            .orElseGet(
-                () ->
-                    response(
-                        response, !request.method().equals(POST) ? NOT_IMPLEMENTED : FORBIDDEN));
+            .map(doms ->
+                readMessage(request, requestBody, publisher, counter)
+                    .thenComposeAsync(t ->
+                        t == null
+                            ? response(response, ACCEPTED)
+                            : completedFuture(reportException(response, t))))
+            .orElseGet(() ->
+                response(response, request.method().equals(POST) ? FORBIDDEN : NOT_IMPLEMENTED));
   }
 
   private <T> ProducerRecord<String, T> publishMessage(
@@ -275,18 +271,16 @@ public class Publisher implements AutoCloseable {
         .map(flattenList())
         .map(Publisher::updateMessage)
         .map(
-            probeValue(
-                m -> {
-                  if (counter != null) {
-                    counter.accept(new Context(request, m));
-                  }
-                }))
-        .map(
-            json ->
-                ofNullable(eventTrace)
-                    .flatMap(e -> traceMessage(new Context(request, json)))
-                    .map(m -> list(json, m))
-                    .orElseGet(() -> list(json)))
+            probeValue(m -> {
+              if (counter != null) {
+                counter.accept(new Context(request, m));
+              }
+            }))
+        .map(json ->
+            ofNullable(eventTrace)
+                .flatMap(e -> traceMessage(new Context(request, json)))
+                .map(m -> list(json, m))
+                .orElseGet(() -> list(json)))
         .map(flattenList())
         .get()
         .subscribe(lambdaSubscriber(publisher::add, () -> future.complete(null), future::complete));
@@ -306,16 +300,15 @@ public class Publisher implements AutoCloseable {
   private Optional<JsonObject> traceMessage(final Context context) {
     return getString(context.message, "/" + CORR)
         .filter(corr -> retainTraceSample(corr, tracePercentage))
-        .map(
-            corr ->
-                eventTrace
-                    .withTraceId(corr)
-                    .withTimestamp(now())
-                    .withAttributes(
-                        put(telemetryAttributes.apply(context), INSTANCE_ATTRIBUTE, instance))
-                    .withUsername(getUsername(context.message).orElse(ANONYMOUS))
-                    .toJson()
-                    .build());
+        .map(corr ->
+            eventTrace
+                .withTraceId(corr)
+                .withTimestamp(now())
+                .withAttributes(
+                    put(telemetryAttributes.apply(context), INSTANCE_ATTRIBUTE, instance))
+                .withUsername(getUsername(context.message).orElse(ANONYMOUS))
+                .toJson()
+                .build());
   }
 
   public Publisher withConfig(final Config config) {
